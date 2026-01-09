@@ -12,6 +12,39 @@ use crate::renderers::{render_form, render_space_row, render_table, render_text,
 use crate::template::apply_template;
 use crate::utils::{is_plain_object, normalize_max_columns, to_excel_column_name, merge_styles};
 
+fn resolve_paper_options(paper: &Value) -> (u8, f64) {
+    // Match Node presets in src/core/layout.js.
+    // A3: 8, totalWidth: 120
+    // A4: 9, totalWidth: 98 (BASE_SIX_TOTAL)
+    // A5: 11, totalWidth: 80
+    // A6: 70, totalWidth: 64
+    const DEFAULT_PAPER_SIZE: u8 = 9;
+    const DEFAULT_TOTAL_WIDTH: f64 = 98.0;
+
+    if let Some(n) = paper.as_f64() {
+        if n.is_finite() {
+            let numeric = n
+                .floor()
+                .max(1.0)
+                .min(u8::MAX as f64) as u8;
+            return (numeric, DEFAULT_TOTAL_WIDTH);
+        }
+    }
+
+    if let Some(s) = paper.as_str() {
+        let normalized = s.trim().to_uppercase();
+        return match normalized.as_str() {
+            "A3" => (8, 120.0),
+            "A4" => (9, DEFAULT_TOTAL_WIDTH),
+            "A5" => (11, 80.0),
+            "A6" => (70, 64.0),
+            _ => (DEFAULT_PAPER_SIZE, DEFAULT_TOTAL_WIDTH),
+        };
+    }
+
+    (DEFAULT_PAPER_SIZE, DEFAULT_TOTAL_WIDTH)
+}
+
 fn sanitize_file_component(value: &str) -> String {
     value
         .chars()
@@ -101,17 +134,52 @@ pub fn generate_workbook_from_config(config: &Value) -> Result<Workbook> {
         let worksheet = workbook.add_worksheet();
         worksheet.set_name(&sheet_name)?;
 
+        // Paper / page setup.
+        let resolved_paper = sheet
+            .get("paper")
+            .or_else(|| sheet.get("paperSize"))
+            .map(|v| apply_template(v, &sheet_vars))
+            .unwrap_or(Value::Null);
+        let (paper_size, paper_total_width) = resolve_paper_options(&resolved_paper);
+        worksheet.set_paper_size(paper_size);
+
+        if sheet.get("orientation").and_then(|v| v.as_str()) == Some("landscape") {
+            worksheet.set_landscape();
+        } else {
+            worksheet.set_portrait();
+        }
+
+        let fit_to_page = sheet.get("fitToPage").and_then(|v| v.as_bool()).unwrap_or(true);
+        if fit_to_page {
+            let fit_to_width = sheet.get("fitToWidth").and_then(|v| v.as_u64()).unwrap_or(1) as u16;
+            let fit_to_height = sheet.get("fitToHeight").and_then(|v| v.as_u64()).unwrap_or(0) as u16;
+            worksheet.set_print_fit_to_pages(fit_to_width, fit_to_height);
+        }
+
+        if let Some(scale) = sheet.get("scale").and_then(|v| v.as_u64()) {
+            worksheet.set_print_scale(scale as u16);
+        }
+
+        let center_h = sheet
+            .get("horizontalCentered")
+            .and_then(|v| v.as_bool())
+            .unwrap_or(true);
+        worksheet.set_print_center_horizontally(center_h);
+        let center_v = sheet
+            .get("verticalCentered")
+            .and_then(|v| v.as_bool())
+            .unwrap_or(false);
+        worksheet.set_print_center_vertically(center_v);
+
         // Apply column widths.
-        let total_width = sheet.get("totalWidth").and_then(|v| v.as_f64());
+        let total_width = sheet
+            .get("totalWidth")
+            .and_then(|v| v.as_f64())
+            .or(Some(paper_total_width));
         let col_widths = build_column_widths(max_columns, total_width);
         for (i, w) in col_widths.iter().enumerate() {
             worksheet.set_column_width(i as u16, *w)?;
         }
-
-        // Page setup defaults.
-        worksheet.set_portrait();
-        worksheet.set_print_fit_to_pages(1, 0);
-        worksheet.set_print_center_horizontally(true);
 
         // Margins.
         if let Some(m) = sheet.get("margins").and_then(|v| v.as_object()) {
@@ -141,7 +209,10 @@ pub fn generate_workbook_from_config(config: &Value) -> Result<Workbook> {
                         .or_else(|| obj.get("val"))
                         .and_then(|v| v.as_str())
                         .unwrap_or("");
-                    cursor_row = render_title(worksheet, max_columns, cursor_row, value)?;
+
+                    let style = obj.get("style").cloned().unwrap_or(Value::Null);
+                    let merged = merge_styles(&[merged_global_style.clone(), style]);
+                    cursor_row = render_title(worksheet, max_columns, cursor_row, value, &merged)?;
                 }
                 "space-row" => {
                     let count = obj.get("count").and_then(|v| v.as_u64()).unwrap_or(1) as u32;
@@ -205,11 +276,6 @@ pub fn generate_workbook_from_config(config: &Value) -> Result<Workbook> {
 
         // Print area.
         worksheet.set_print_area(0, 0, last_row, last_col);
-
-        // Ensure thin borders in the print area by applying range format with border.
-        use rust_xlsxwriter::{Format, FormatBorder};
-        let border = Format::new().set_border(FormatBorder::Thin);
-        worksheet.set_range_format(0, 0, last_row, last_col, &border)?;
 
         // Silence unused warning for `to_excel_column_name` parity.
         let _ = to_excel_column_name(max_columns);

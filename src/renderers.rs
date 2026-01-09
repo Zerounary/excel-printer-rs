@@ -3,7 +3,7 @@ use rust_xlsxwriter::{Format, FormatAlign, FormatBorder, Worksheet};
 use serde_json::Value;
 
 use crate::layout::estimate_row_height;
-use crate::styles::format_from_style;
+use crate::styles::apply_style_to_format;
 use crate::utils::merge_styles;
 
 pub fn merge_across(
@@ -22,8 +22,14 @@ pub fn merge_across(
     Ok(())
 }
 
-pub fn render_title(worksheet: &mut Worksheet, max_columns: u16, cursor_row: u32, value: &str) -> Result<u32> {
-    let format = Format::new()
+pub fn render_title(
+    worksheet: &mut Worksheet,
+    max_columns: u16,
+    cursor_row: u32,
+    value: &str,
+    style: &Value,
+) -> Result<u32> {
+    let base = Format::new()
         .set_align(FormatAlign::Center)
         .set_align(FormatAlign::VerticalCenter)
         .set_border(FormatBorder::Thin)
@@ -31,8 +37,9 @@ pub fn render_title(worksheet: &mut Worksheet, max_columns: u16, cursor_row: u32
         .set_font_size(16.0)
         .set_bold()
         .set_text_wrap();
+    let fmt = apply_style_to_format(base, style);
 
-    merge_across(worksheet, cursor_row, 0, max_columns.saturating_sub(1), value, &format)?;
+    merge_across(worksheet, cursor_row, 0, max_columns.saturating_sub(1), value, &fmt)?;
     worksheet.set_row_height(cursor_row, 30.0)?;
     Ok(cursor_row + 1)
 }
@@ -59,7 +66,7 @@ pub fn render_space_row(
 }
 
 pub fn render_text(worksheet: &mut Worksheet, max_columns: u16, cursor_row: u32, value: &str, style: &Value) -> Result<u32> {
-    let mut fmt = format_from_style(style)
+    let base = Format::new()
         .set_align(FormatAlign::Center)
         .set_align(FormatAlign::VerticalCenter)
         .set_text_wrap()
@@ -67,8 +74,7 @@ pub fn render_text(worksheet: &mut Worksheet, max_columns: u16, cursor_row: u32,
         .set_font_size(11.0)
         .set_border(FormatBorder::Thin);
 
-    // If style didn't specify alignment we still enforce these defaults.
-    // (We can't introspect existing alignment in rust_xlsxwriter, so we just set them.)
+    let fmt = apply_style_to_format(base, style);
 
     merge_across(worksheet, cursor_row, 0, max_columns.saturating_sub(1), value, &fmt)?;
 
@@ -120,13 +126,15 @@ pub fn render_form(
             field_style.clone(),
             field.get("style").cloned().unwrap_or(Value::Null),
         ]);
-        let fmt = format_from_style(&merged_style)
+
+        let base = Format::new()
             .set_align(FormatAlign::Left)
             .set_align(FormatAlign::VerticalCenter)
             .set_text_wrap()
             .set_font_name("宋体")
             .set_font_size(11.0)
             .set_border(FormatBorder::Thin);
+        let fmt = apply_style_to_format(base, &merged_style);
 
         merge_across(worksheet, row, col_start, col_end, &text, &fmt)?;
     }
@@ -192,6 +200,27 @@ pub fn render_table(
         .map(|i| headers.get(i as usize).and_then(|v| v.as_str()).unwrap_or("").to_string())
         .collect();
 
+    // Build mergeColumns set.
+    let mut merge_column_set = std::collections::BTreeSet::<u16>::new();
+    if let Some(mc) = merge_columns {
+        if let Some(arr) = mc.as_array() {
+            for item in arr {
+                if let Some(n) = item.as_u64() {
+                    let idx = n as i64;
+                    if idx >= 1 && idx <= max_columns as i64 {
+                        merge_column_set.insert(idx as u16);
+                    }
+                    continue;
+                }
+                if let Some(s) = item.as_str() {
+                    if let Some(pos) = header_labels.iter().position(|h| h == s) {
+                        merge_column_set.insert(pos as u16 + 1);
+                    }
+                }
+            }
+        }
+    }
+
     let mut row = cursor_row;
 
     // Header row.
@@ -209,7 +238,8 @@ pub fn render_table(
             .unwrap_or(Value::Null);
 
         let merged = merge_styles(&[style.clone(), header_style.clone(), col_style, cell_style]);
-        let fmt = format_from_style(&merged)
+
+        let base = Format::new()
             .set_align(FormatAlign::Center)
             .set_align(FormatAlign::VerticalCenter)
             .set_text_wrap()
@@ -217,6 +247,7 @@ pub fn render_table(
             .set_font_size(11.0)
             .set_bold()
             .set_border(FormatBorder::Thin);
+        let fmt = apply_style_to_format(base, &merged);
 
         worksheet.write_with_format(row, c, &header_labels[c as usize], &fmt)?;
     }
@@ -232,8 +263,21 @@ pub fn render_table(
                 end += 1;
             }
             if end > start {
-                // Merge. We use the header format from the start cell.
-                let fmt = Format::new()
+                // Merge. Use same merged style as the start cell.
+                let key = format!("0,{}", start + 1);
+                let col_style = column_styles
+                    .and_then(|v| v.as_array())
+                    .and_then(|arr| arr.get(start as usize))
+                    .cloned()
+                    .unwrap_or(Value::Null);
+                let cell_style = cell_styles
+                    .and_then(|v| v.as_object())
+                    .and_then(|m| m.get(&key))
+                    .cloned()
+                    .unwrap_or(Value::Null);
+                let merged = merge_styles(&[style.clone(), header_style.clone(), col_style, cell_style]);
+
+                let base = Format::new()
                     .set_align(FormatAlign::Center)
                     .set_align(FormatAlign::VerticalCenter)
                     .set_text_wrap()
@@ -241,6 +285,7 @@ pub fn render_table(
                     .set_font_size(11.0)
                     .set_bold()
                     .set_border(FormatBorder::Thin);
+                let fmt = apply_style_to_format(base, &merged);
                 worksheet.merge_range(row, start, row, end, label, &fmt)?;
             }
             start = end + 1;
@@ -250,7 +295,7 @@ pub fn render_table(
     row += 1;
 
     // Body rows.
-    let filled_rows: Vec<Vec<String>> = rows
+    let mut filled_rows: Vec<Vec<String>> = rows
         .iter()
         .map(|r| {
             let arr = r.as_array();
@@ -268,8 +313,25 @@ pub fn render_table(
         })
         .collect();
 
-    // NOTE: mergeColumns behavior in Node is fairly specific. We'll implement a close version later.
-    let _ = merge_columns;
+    // Node mergeColumns step 1: for merge columns, fill blank values with last non-empty.
+    if !merge_column_set.is_empty() {
+        let mut last: std::collections::HashMap<u16, String> = std::collections::HashMap::new();
+        for r in filled_rows.iter_mut() {
+            for c1 in merge_column_set.iter().copied() {
+                let idx = (c1 - 1) as usize;
+                let v = r.get(idx).cloned().unwrap_or_default();
+                if v.is_empty() {
+                    if let Some(prev) = last.get(&c1).cloned() {
+                        if idx < r.len() {
+                            r[idx] = prev;
+                        }
+                    }
+                } else {
+                    last.insert(c1, v);
+                }
+            }
+        }
+    }
 
     for (idx, data_row) in filled_rows.iter().enumerate() {
         let table_row_index = idx + 1;
@@ -293,17 +355,17 @@ pub fn render_table(
 
             let merged = merge_styles(&[style.clone(), body_style.clone(), col_style, row_style, cell_style]);
 
-            let mut fmt = format_from_style(&merged)
+            let mut base = Format::new()
                 .set_align(FormatAlign::Center)
                 .set_align(FormatAlign::VerticalCenter)
                 .set_text_wrap()
                 .set_font_name("宋体")
                 .set_font_size(11.0)
                 .set_border(FormatBorder::Thin);
-
             if c == 0 {
-                fmt = fmt.set_align(FormatAlign::Left);
+                base = base.set_align(FormatAlign::Left);
             }
+            let fmt = apply_style_to_format(base, &merged);
 
             worksheet.write_with_format(row, c, &data_row[c as usize], &fmt)?;
         }
@@ -314,6 +376,79 @@ pub fn render_table(
         worksheet.set_row_height(row, h)?;
 
         row += 1;
+    }
+
+    // Node mergeColumns step 2: merge consecutive identical values vertically.
+    if !merge_column_set.is_empty() && !filled_rows.is_empty() {
+        let first_data_row = cursor_row + 1;
+        for col_1based in merge_column_set.iter().copied() {
+            let col = (col_1based - 1) as u16;
+            let mut seg_start: usize = 0;
+            let mut seg_val: &str = filled_rows[0][col as usize].as_str();
+
+            for i in 1..=filled_rows.len() {
+                let cur_val = if i < filled_rows.len() {
+                    filled_rows[i][col as usize].as_str()
+                } else {
+                    "__END__"
+                };
+                if cur_val != seg_val {
+                    let seg_end = i.saturating_sub(1);
+                    if seg_end > seg_start && !seg_val.is_empty() {
+                        // Recreate format for the first row in the segment.
+                        let table_row_index = seg_start + 1;
+                        let key = format!("{},{}", table_row_index, col_1based);
+                        let col_style = column_styles
+                            .and_then(|v| v.as_array())
+                            .and_then(|arr| arr.get(col as usize))
+                            .cloned()
+                            .unwrap_or(Value::Null);
+                        let row_style = row_styles
+                            .and_then(|v| v.as_array())
+                            .and_then(|arr| arr.get(seg_start))
+                            .cloned()
+                            .unwrap_or(Value::Null);
+                        let cell_style = cell_styles
+                            .and_then(|v| v.as_object())
+                            .and_then(|m| m.get(&key))
+                            .cloned()
+                            .unwrap_or(Value::Null);
+
+                        let merged = merge_styles(&[
+                            style.clone(),
+                            body_style.clone(),
+                            col_style,
+                            row_style,
+                            cell_style,
+                        ]);
+
+                        let mut base = Format::new()
+                            .set_align(FormatAlign::Center)
+                            .set_align(FormatAlign::VerticalCenter)
+                            .set_text_wrap()
+                            .set_font_name("宋体")
+                            .set_font_size(11.0)
+                            .set_border(FormatBorder::Thin);
+                        if col == 0 {
+                            base = base.set_align(FormatAlign::Left);
+                        }
+                        let fmt = apply_style_to_format(base, &merged);
+
+                        worksheet.merge_range(
+                            first_data_row + seg_start as u32,
+                            col,
+                            first_data_row + seg_end as u32,
+                            col,
+                            seg_val,
+                            &fmt,
+                        )?;
+                    }
+
+                    seg_start = i;
+                    seg_val = cur_val;
+                }
+            }
+        }
     }
 
     Ok(row)
