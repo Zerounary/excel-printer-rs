@@ -1,0 +1,806 @@
+{
+    "variables": {
+        "company": {
+            "name": "示例供应链有限公司",
+            "receiver": "示例客户企业"
+        },
+        "sheets": [
+            {
+                "template": "delivery",
+                "name": "示例送货单",
+                "variables": {
+                    "delivery": {
+                        "title": "{{company.name}}送货单",
+                        "date1": "2026-01-05",
+                        "date2": "2026-01-06",
+                        "note": "请收货后核对数量及质量，无误后签字确认。",
+                        "copies": "第一联：白-存根    第二联：红-客户    第三联：蓝-供应商",
+                        "headers": [
+                            "产品",
+                            "分类",
+                            "单位",
+                            "订购数量",
+                            "实收数量",
+                            "备注"
+                        ],
+                        "rows": [
+                            [
+                                "粒选香米25kg",
+                                "粮油",
+                                "袋",
+                                "20",
+                                "20",
+                                ""
+                            ],
+                            [
+                                "压榨菜籽油5L",
+                                "油品",
+                                "桶",
+                                "15",
+                                "15",
+                                ""
+                            ],
+                            [
+                                "精品绿豆2.5kg",
+                                "杂粮",
+                                "袋",
+                                "30",
+                                "29",
+                                "缺1袋"
+                            ]
+                        ]
+                    }
+                }
+            },
+            {
+                "template": "week",
+                "name": "周一备货",
+                "variables": {
+                    "week": {
+                        "titleMonday": "2026-01-05 周一备货明细",
+                        "headers": [
+                            "产品",
+                            "单位",
+                            "客户/门店",
+                            "备货数量",
+                            "发货数量",
+                            "平台收货数量",
+                            "预定/实收数量",
+                            "单价",
+                            "总价"
+                        ],
+                        "mergeColumns": [
+                            "产品",
+                            "单位"
+                        ],
+                        "columnWidths": {
+                            "客户/门店": 30
+                        },
+                        "rows": [
+                            [
+                                "粒选香米25kg",
+                                "袋",
+                                "示例一店",
+                                "8",
+                                "8",
+                                "8",
+                                "8",
+                                "￥120.00",
+                                "￥960.00"
+                            ],
+                            [
+                                "",
+                                "",
+                                "示例二店",
+                                "6",
+                                "6",
+                                "6",
+                                "6",
+                                "￥120.00",
+                                "￥720.00"
+                            ],
+                            [
+                                "压榨菜籽油5L",
+                                "桶",
+                                "示例一店",
+                                "4",
+                                "4",
+                                "4",
+                                "4",
+                                "￥65.00",
+                                "￥260.00"
+                            ],
+                            [
+                                "",
+                                "",
+                                "示例三店",
+                                "5",
+                                "5",
+                                "5",
+                                "5",
+                                "￥65.00",
+                                "￥325.00"
+                            ],
+                            [
+                                "精品绿豆2.5kg",
+                                "袋",
+                                "示例四店",
+                                "12",
+                                "12",
+                                "12",
+                                "12",
+                                "￥28.00",
+                                "￥336.00"
+                            ]
+                        ]
+                    }
+                }
+            },
+            {
+                "template": "stock",
+                "name": "备货统计",
+                "variables": {
+                    "stock": {
+                        "title": "备货统计",
+                        "headers": [
+                            "序号",
+                            "产品",
+                            "单位",
+                            "数量"
+                        ],
+                        "rows": [
+                            [
+                                "1",
+                                "粒选香米25kg",
+                                "袋",
+                                "50"
+                            ],
+                            [
+                                "2",
+                                "压榨菜籽油5L",
+                                "桶",
+                                "26"
+                            ]
+                        ]
+                    }
+                }
+            },
+            {
+                "template": "supplier_pick",
+                "name": "某某供应商备货",
+                "variables": {
+                    "picksum": {
+                        "title": "某某供应商备货统计",
+                        "headers": [
+                            "商品名称",
+                            "商品单位",
+                            "商品数量",
+                            "商品单价",
+                            "商品总价"
+                        ],
+                        "rows": [
+                            [
+                                "本地菜瓜",
+                                "斤",
+                                "5614",
+                                "￥2.28",
+                                "￥12,799.92"
+                            ],
+                            [
+                                "新土豆(黄皮黄心，3两-1斤)",
+                                "斤",
+                                "21698",
+                                "￥1.67",
+                                "￥36,235.66"
+                            ]
+                        ]
+                    },
+                    "supplier_pick": {
+                        "title": "某某供应商备货明细",
+                        "headers": [
+                            "备货时间",
+                            "商品名称",
+                            "商品单位",
+                            "商品数量",
+                            "商品单价",
+                            "商品总价"
+                        ],
+                        "mergeColumns": [
+                            "备货时间"
+                        ],
+                        "rows": [
+                            [
+                                "2026年1月10日",
+                                "本地菜瓜",
+                                "斤",
+                                "1805",
+                                "￥2.28",
+                                "￥4,115.40"
+                            ],
+                            [
+                                "2026年1月10日",
+                                "新土豆(黄皮黄心，3两-1斤)",
+                                "斤",
+                                "3749",
+                                "￥1.67",
+                                "￥6,260.83"
+                            ]
+                        ]
+                    }
+                }
+            },
+            {
+                "template": "supplier_good_sum",
+                "name": "备货汇总统计",
+                "variables": {
+                    "good_sum": {
+                        "title": "备货汇总统计",
+                        "headers": [
+                            "供应商",
+                            "商品名称",
+                            "商品单位",
+                            "商品数量",
+                            "商品单价",
+                            "商品总价",
+                            "供应商总金额"
+                        ],
+                        "mergeColumns": [
+                            "供应商",
+                            "供应商总金额"
+                        ],
+                        "rows": [
+                            [
+                                "某某食品有限公司",
+                                "本地菜瓜",
+                                "斤",
+                                "5614",
+                                "￥2.28",
+                                "￥12,799.92",
+                                "￥32,199"
+                            ],
+                            [
+                                "",
+                                "新土豆(黄皮黄心，3两-1斤)",
+                                "斤",
+                                "21698",
+                                "￥1.67",
+                                "￥36,235.66",
+                                "￥32,199"
+                            ],
+                            [
+                                "",
+                                "吊青冬瓜（单个20斤以上）",
+                                "斤",
+                                "9368",
+                                "￥1.48",
+                                "￥13,864.64",
+                                "￥32,199"
+                            ],
+                            [
+                                "",
+                                "莴笋头",
+                                "斤",
+                                "5998",
+                                "￥1.85",
+                                "￥11,096.30",
+                                "￥32,199"
+                            ]
+                        ]
+                    }
+                }
+            },
+            {
+                "template": "company_order",
+                "name": "公司订单",
+                "variables": {
+                    "company_order": {
+                        "title": "公司订单",
+                        "headers": [
+                            "送达时间",
+                            "商品名称",
+                            "商品分类",
+                            "商品单位",
+                            "商品数量",
+                            "商品单价",
+                            "商品总价"
+                        ],
+                        "mergeColumns": [
+                            "送达时间"
+                        ],
+                        "rows": [
+                            [
+                                "2026-01-05( 星期一 )",
+                                "香菇",
+                                "蘑菇类",
+                                "斤",
+                                "20",
+                                "￥7.60",
+                                "￥152.00"
+                            ],
+                            [
+                                "",
+                                "莴笋头",
+                                "普通蔬菜",
+                                "斤",
+                                "30",
+                                "￥2.53",
+                                "￥75.90"
+                            ],
+                            [
+                                "",
+                                "新土豆(黄皮黄心，3两-1斤)",
+                                "普通蔬菜",
+                                "斤",
+                                "35",
+                                "￥2.28",
+                                "￥79.80"
+                            ]
+                        ]
+                    }
+                }
+            },
+            {
+                "template": "company_good_sum",
+                "name": "订单商品汇总统计",
+                "variables": {
+                    "good_sum": {
+                        "title": "订单商品汇总统计",
+                        "headers": [
+                            "采购商",
+                            "商品名称",
+                            "商品分类",
+                            "商品单位",
+                            "商品数量",
+                            "商品单价",
+                            "商品总价",
+                            "采购商总金额"
+                        ],
+                        "rows": [
+                            [
+                                "某某水务局（67）",
+                                "本地红小米椒",
+                                "蔬菜A级",
+                                "斤",
+                                "3",
+                                "￥18.16",
+                                "￥54.48",
+                                "￥536.51"
+                            ],
+                            [
+                                "某某水务局（67）",
+                                "本地上海青",
+                                "蔬菜A级",
+                                "斤",
+                                "17",
+                                "￥2.62",
+                                "￥44.54",
+                                ""
+                            ],
+                            [
+                                "",
+                                "本地长白萝卜",
+                                "蔬菜A级",
+                                "斤",
+                                "7",
+                                "￥1.30",
+                                "￥9.10",
+                                ""
+                            ]
+                        ],
+                        "mergeColumns": [
+                            "采购商",
+                            "采购商总金额"
+                        ]
+                    }
+                }
+            },
+            {
+                "template": "common",
+                "name": "商品汇总统计",
+                "variables": {
+                    "title": "商品汇总统计",
+                    "maxColumns": 5,
+                    "headers": [
+                        "商品名称",
+                        "商品分类",
+                        "商品单位",
+                        "商品数量",
+                        "商品总价"
+                    ],
+                    "rows": [
+                        [
+                            "菠菜",
+                            "精品蔬菜",
+                            "斤",
+                            "149",
+                            "￥508.52"
+                        ],
+                        [
+                            "冬寒菜",
+                            "普通蔬菜",
+                            "斤",
+                            "152",
+                            "￥389.18"
+                        ]
+                    ]
+                }
+            }
+        ]
+    },
+    "sheetsTemplates": [
+        {
+            "id": "company_good_sum",
+            "name": "公司商品统计",
+            "paper": "A4",
+            "maxColumns": 8,
+            "rows": [
+                {
+                    "type": "title",
+                    "value": "{{good_sum.title}}"
+                },
+                {
+                    "type": "space-row",
+                    "count": 1
+                },
+                {
+                    "type": "table",
+                    "headers": {
+                        "$var": "good_sum.headers"
+                    },
+                    "mergeColumns": {
+                        "$var": "good_sum.mergeColumns"
+                    },
+                    "columnWidths": {
+                        "$var": "good_sum.columnWidths"
+                    },
+                    "rows": {
+                        "$var": "good_sum.rows"
+                    }
+                }
+            ]
+        },
+        {
+            "id": "supplier_good_sum",
+            "name": "供应商备货商品统计",
+            "paper": "A4",
+            "maxColumns": 7,
+            "rows": [
+                {
+                    "type": "title",
+                    "value": "{{good_sum.title}}"
+                },
+                {
+                    "type": "space-row",
+                    "count": 1
+                },
+                {
+                    "type": "table",
+                    "headers": {
+                        "$var": "good_sum.headers"
+                    },
+                    "mergeColumns": {
+                        "$var": "good_sum.mergeColumns"
+                    },
+                    "columnWidths": {
+                        "$var": "good_sum.columnWidths"
+                    },
+                    "rows": {
+                        "$var": "good_sum.rows"
+                    }
+                }
+            ]
+        },
+        {
+            "id": "company_order",
+            "name": "公司订单",
+            "paper": "A4",
+            "maxColumns": 6,
+            "rows": [
+                {
+                    "type": "title",
+                    "value": "{{company_order.title}}"
+                },
+                {
+                    "type": "space-row",
+                    "count": 1
+                },
+                {
+                    "type": "table",
+                    "headers": {
+                        "$var": "company_order.headers"
+                    },
+                    "mergeColumns": {
+                        "$var": "company_order.mergeColumns"
+                    },
+                    "rows": {
+                        "$var": "company_order.rows"
+                    }
+                }
+            ]
+        },
+        {
+            "id": "supplier_pick",
+            "name": "供应商备货",
+            "paper": "A4",
+            "maxColumns": 6,
+            "rows": [
+                {
+                    "type": "title",
+                    "value": "{{picksum.title}}"
+                },
+                {
+                    "type": "space-row",
+                    "count": 1
+                },
+                {
+                    "type": "table",
+                    "headers": {
+                        "$var": "picksum.headers"
+                    },
+                    "mergeColumns": {
+                        "$var": "picksum.mergeColumns"
+                    },
+                    "rows": {
+                        "$var": "picksum.rows"
+                    }
+                },
+                {
+                    "type": "space-row",
+                    "count": 2
+                },
+                {
+                    "type": "title",
+                    "value": "{{supplier_pick.title}}"
+                },
+                {
+                    "type": "space-row",
+                    "count": 1
+                },
+                {
+                    "type": "table",
+                    "headers": {
+                        "$var": "supplier_pick.headers"
+                    },
+                    "mergeColumns": {
+                        "$var": "supplier_pick.mergeColumns"
+                    },
+                    "rows": {
+                        "$var": "supplier_pick.rows"
+                    }
+                }
+            ]
+        },
+        {
+            "id": "delivery",
+            "name": "示例送货单",
+            "paper": "A4",
+            "maxColumns": 6,
+            "rows": [
+                {
+                    "type": "title",
+                    "value": "{{delivery.title}}"
+                },
+                {
+                    "type": "space-row",
+                    "count": 1
+                },
+                {
+                    "type": "form",
+                    "fields": [
+                        {
+                            "type": "text",
+                            "label": "收货单位",
+                            "value": "{{company.receiver}}"
+                        },
+                        {
+                            "type": "text",
+                            "label": "日期",
+                            "value": "{{delivery.date1}}"
+                        }
+                    ]
+                },
+                {
+                    "type": "space-row",
+                    "count": 1
+                },
+                {
+                    "type": "table",
+                    "headers": {
+                        "$var": "delivery.headers"
+                    },
+                    "rows": {
+                        "$var": "delivery.rows"
+                    }
+                },
+                {
+                    "type": "space-row",
+                    "count": 1
+                },
+                {
+                    "type": "form",
+                    "fields": [
+                        {
+                            "type": "text",
+                            "label": "供应商送货人（签字）",
+                            "value": ""
+                        },
+                        {
+                            "type": "text",
+                            "label": "采购方收货人（签字）",
+                            "value": ""
+                        }
+                    ]
+                },
+                {
+                    "type": "space-row",
+                    "count": 1
+                },
+                {
+                    "type": "text",
+                    "value": "{{delivery.note}}"
+                },
+                {
+                    "type": "text",
+                    "value": "{{delivery.copies}}"
+                },
+                {
+                    "type": "space-row",
+                    "count": 1
+                },
+                {
+                    "type": "title",
+                    "value": "{{delivery.title}}"
+                },
+                {
+                    "type": "space-row",
+                    "count": 1
+                },
+                {
+                    "type": "form",
+                    "fields": [
+                        {
+                            "type": "text",
+                            "label": "收货单位",
+                            "value": "{{company.receiver}}"
+                        },
+                        {
+                            "type": "text",
+                            "label": "日期",
+                            "value": "{{delivery.date2}}"
+                        }
+                    ]
+                },
+                {
+                    "type": "space-row",
+                    "count": 1
+                },
+                {
+                    "type": "table",
+                    "headers": {
+                        "$var": "delivery.headers"
+                    },
+                    "rows": {
+                        "$var": "delivery.rows"
+                    }
+                },
+                {
+                    "type": "space-row",
+                    "count": 1
+                },
+                {
+                    "type": "form",
+                    "fields": [
+                        {
+                            "type": "text",
+                            "label": "供应商送货人（签字）",
+                            "value": ""
+                        },
+                        {
+                            "type": "text",
+                            "label": "采购方收货人（签字）",
+                            "value": ""
+                        }
+                    ]
+                },
+                {
+                    "type": "space-row",
+                    "count": 1
+                },
+                {
+                    "type": "text",
+                    "value": "{{delivery.note}}"
+                },
+                {
+                    "type": "text",
+                    "value": "{{delivery.copies}}"
+                }
+            ]
+        },
+        {
+            "id": "week",
+            "name": "周一备货",
+            "paper": "A4",
+            "maxColumns": 9,
+            "rows": [
+                {
+                    "type": "title",
+                    "value": "{{week.titleMonday}}"
+                },
+                {
+                    "type": "space-row",
+                    "count": 1
+                },
+                {
+                    "type": "table",
+                    "headers": {
+                        "$var": "week.headers"
+                    },
+                    "mergeColumns": {
+                        "$var": "week.mergeColumns"
+                    },
+                    "columnWidths": {
+                        "$var": "week.columnWidths"
+                    },
+                    "rows": {
+                        "$var": "week.rows"
+                    }
+                }
+            ]
+        },
+        {
+            "id": "stock",
+            "name": "备货统计",
+            "paper": "A4",
+            "maxColumns": 4,
+            "rows": [
+                {
+                    "type": "title",
+                    "value": "{{stock.title}}"
+                },
+                {
+                    "type": "space-row",
+                    "count": 1
+                },
+                {
+                    "type": "table",
+                    "headers": {
+                        "$var": "stock.headers"
+                    },
+                    "rows": {
+                        "$var": "stock.rows"
+                    }
+                }
+            ]
+        },
+        {
+            "id": "common",
+            "name": "通用",
+            "paper": "A4",
+            "maxColumns": {
+                "$var": "maxColumns"
+            },
+            "rows": [
+                {
+                    "type": "title",
+                    "value": "{{title}}"
+                },
+                {
+                    "type": "space-row",
+                    "count": 1
+                },
+                {
+                    "type": "table",
+                    "headers": {
+                        "$var": "headers"
+                    },
+                    "mergeColumns": {
+                        "$var": "mergeColumns"
+                    },
+                    "rows": {
+                        "$var": "rows"
+                    }
+                }
+            ]
+        }
+    ]
+}
